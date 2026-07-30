@@ -39,3 +39,8 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+# sqlite — db/dayzero.db is committed so deploys ship with data already loaded;
+# the WAL sidecar files are per-process and must not be.
+db/dayzero.db-shm
+db/dayzero.db-wal
