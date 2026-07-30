@@ -21,7 +21,9 @@ import {
   SheetTitle,
 } from "@/components/ui/sheet";
 import { useInsights } from "@/hooks/use-day-zero";
-import { money } from "@/lib/format";
+import { dollarsToShifts } from "@/lib/engine/shifts";
+import { money, ofAShift } from "@/lib/format";
+import { cn } from "@/lib/utils";
 import { useSessionStore } from "@/stores/session";
 
 export function LogSpendSheet() {
@@ -37,6 +39,16 @@ export function LogSpendSheet() {
 
   const open = sheet === "spend";
   const unpaid = data?.bills.filter((bill) => !bill.paid) ?? [];
+  const shiftValue = data?.shiftValue ?? 0;
+  const freeToday = data?.safeToSpend ?? 0;
+
+  const value = Number(amount);
+  const validAmount = Number.isFinite(value) && value > 0;
+  const isWant = obligationId === "none";
+  const costShifts = validAmount ? dollarsToShifts(value, shiftValue) : 0;
+  const leftAfter = validAmount ? freeToday - value : freeToday;
+  const leftShifts = dollarsToShifts(Math.max(0, leftAfter), shiftValue);
+  const overshoots = validAmount && value > freeToday;
 
   function reset() {
     setAmount("");
@@ -45,8 +57,7 @@ export function LogSpendSheet() {
 
   function submit(event: React.FormEvent) {
     event.preventDefault();
-    const value = Number(amount);
-    if (!Number.isFinite(value) || value <= 0 || !data) return;
+    if (!validAmount || !data) return;
 
     startTransition(() => {
       logSpend({
@@ -71,7 +82,8 @@ export function LogSpendSheet() {
         <SheetHeader>
           <SheetTitle>Log spend</SheetTitle>
           <SheetDescription>
-            Cash out of pocket. Optionally attach it to a bill — no category tracking.
+            Cash out of pocket. Untagged is a want — we&apos;ll show what it costs in
+            shifts. Attach to a bill when you&apos;re settling one.
           </SheetDescription>
         </SheetHeader>
 
@@ -90,12 +102,12 @@ export function LogSpendSheet() {
           </div>
           <div className="space-y-2">
             <Label>Attach to a bill?</Label>
-            <Select value={obligationId} onValueChange={(value) => value && setObligationId(value)}>
+            <Select value={obligationId} onValueChange={(next) => next && setObligationId(next)}>
               <SelectTrigger className="w-full rounded-md">
-                <SelectValue placeholder="Untagged cash out" />
+                <SelectValue placeholder="Want / cash out" />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value="none">Untagged cash out</SelectItem>
+                <SelectItem value="none">Want / untagged cash out</SelectItem>
                 {unpaid.map((bill) => (
                   <SelectItem key={bill.id} value={bill.id}>
                     {bill.name} · {money(bill.amount)}
@@ -104,6 +116,51 @@ export function LogSpendSheet() {
               </SelectContent>
             </Select>
           </div>
+
+          {validAmount && shiftValue > 0 ? (
+            <div
+              className={cn(
+                "rounded-md border px-3 py-3 text-sm leading-relaxed",
+                overshoots
+                  ? "border-danger/40 bg-danger-soft text-danger"
+                  : "border-hairline bg-surface-soft text-body",
+              )}
+            >
+              {isWant ? (
+                <>
+                  This want costs{" "}
+                  <span className="font-semibold text-ink">{ofAShift(costShifts)}</span>
+                  {" "}({money(value)}).
+                </>
+              ) : (
+                <>
+                  Paying this bill costs{" "}
+                  <span className="font-semibold text-ink">{ofAShift(costShifts)}</span>
+                  {" "}({money(value)}).
+                </>
+              )}{" "}
+              {overshoots ? (
+                <>
+                  That&apos;s more than the {money(freeToday)} free today
+                  {freeToday > 0 ? ` (${ofAShift(dollarsToShifts(freeToday, shiftValue))})` : ""}.
+                </>
+              ) : (
+                <>
+                  Afterward you&apos;d still have{" "}
+                  <span className="font-semibold text-ink">{money(Math.max(0, leftAfter))}</span>
+                  {" — "}
+                  {ofAShift(leftShifts)} free.
+                </>
+              )}
+            </div>
+          ) : (
+            <p className="text-sm text-mute">
+              Free today: {money(freeToday)}
+              {shiftValue > 0 && freeToday > 0
+                ? ` · ${ofAShift(dollarsToShifts(freeToday, shiftValue))}`
+                : ""}
+            </p>
+          )}
         </form>
 
         <SheetFooter>

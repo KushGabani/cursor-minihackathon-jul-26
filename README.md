@@ -17,6 +17,7 @@ One page, real worker data, one shared simulation engine underneath.
 | **Safe to Spend** | The headline number. Not “balance ÷ days” — how much you can spend today and still cover upcoming bills. Also shows **Day Zero**: the date your money most likely runs out. |
 | **Money on the Way** | Wages already earned that haven’t hit yet, with arrival dates. Makes “I’m broke on Tuesday” look like “$210 lands Thursday.” |
 | **Bills in shifts** | Rent isn’t “$2,056” — it’s “12 shifts.” You’ve banked 7. Four more by the 1st. |
+| **Wants in shifts** | Free cash and discretionary spends restated as shifts of work — so a $40 want is “about a quarter of a shift,” not an abstract dollar. |
 | **Self-funded smoothing** | Pays you a steady daily amount out of your own good days. No lender, no fees. |
 | **Bill Tetris** | Moves bill due dates onto days you actually earn. Suggests one change, slides it on a calendar, and gives you the sentence to say when you call. |
 | **Worth it** | Which employers pay you more per hour after tips, deductions, and commute — so you know which shifts close the gap fastest. |

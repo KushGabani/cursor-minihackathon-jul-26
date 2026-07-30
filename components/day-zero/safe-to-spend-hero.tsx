@@ -7,7 +7,7 @@ import { ReferenceLine } from "@/components/dither-kit/reference-line";
 import { XAxis } from "@/components/dither-kit/x-axis";
 import { YAxis } from "@/components/dither-kit/y-axis";
 import { useInsights, useSafeToSpend } from "@/hooks/use-day-zero";
-import { days, money, monthDay, weekdayAndOrdinal } from "@/lib/format";
+import { days, money, monthDay, ofAShift, weekdayAndOrdinal } from "@/lib/format";
 import { cn } from "@/lib/utils";
 
 export function SafeToSpendHero() {
@@ -62,6 +62,9 @@ export function SafeToSpendHero() {
             Pocket {money(pocket)}
             {amount < pocket ? (
               <> — only {money(amount)} is actually free once bills clear.</>
+            ) : null}
+            {data?.wants.freeTodayShifts ? (
+              <> · {ofAShift(data.wants.freeTodayShifts)}</>
             ) : null}
           </p>
         </div>

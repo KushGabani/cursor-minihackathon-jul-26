@@ -15,6 +15,7 @@ import { weekdayExpectedEarnings, withLoggedShifts } from "./earnings-model";
 import { simulate, type DailyLiability } from "./monte-carlo";
 import { runReplay, type ReplayResult } from "./replay";
 import { safeToSpend } from "./safe-to-spend";
+import { wantsInShifts, type WantInShifts } from "./shifts";
 import { buildSmoothingPlan, runSmoothing } from "./smoothing";
 import { searchDueDates, type TetrisResult } from "./tetris";
 import { rankEmployers, type WorthItResult } from "./worth-it";
@@ -68,6 +69,8 @@ export interface Insights {
   onTheWay: number;
   pendingWages: PendingWage[];
   spentToday: number;
+  /** Untagged cash-out today — wants, not bill payments. */
+  wantSpendToday: number;
   safeToSpend: number;
   dayZeroDate: string | null;
   daysUntilDayZero: number | null;
@@ -80,6 +83,8 @@ export interface Insights {
   billsDueSoon: number;
   weekdayRhythm: WeekdayRhythmPoint[];
   billsByDayOfMonth: MonthDayLoad[];
+  /** Free cash vs wants, both restated as shifts of work. */
+  wants: WantInShifts;
   smoothing: SmoothingState;
   worthIt: WorthItResult;
   tetris: TetrisResult;
@@ -130,6 +135,10 @@ export function computeInsights(
   const spentTotal = overlays.spends.reduce((total, spend) => total + spend.amount, 0);
   const spentToday = overlays.spends
     .filter((spend) => spend.date === today)
+    .reduce((total, spend) => total + spend.amount, 0);
+  // Untagged cash-out is a want. Attaching to a bill is settling an obligation.
+  const wantSpendToday = overlays.spends
+    .filter((spend) => spend.date === today && spend.obligationId === null)
     .reduce((total, spend) => total + spend.amount, 0);
 
   const pocket = bundle.openingBalance + loggedNow + landedTotal - spentTotal;
@@ -223,6 +232,19 @@ export function computeInsights(
     (bill) => !bill.paid && daysBetweenIso(today, bill.dueDate) <= 7,
   ).length;
 
+  const discretionaryHistory = bundle.history.reduce(
+    (total, day) => total + day.discretionarySpend,
+    0,
+  );
+
+  const wants = wantsInShifts({
+    shiftValue: earnings.shiftValue,
+    safeToSpend: headline.amount,
+    wantSpendToday,
+    discretionaryHistory,
+    historyDays: bundle.history.length,
+  });
+
   return {
     profile: bundle.profile,
     today,
@@ -230,6 +252,7 @@ export function computeInsights(
     onTheWay,
     pendingWages,
     spentToday,
+    wantSpendToday,
     safeToSpend: headline.amount,
     dayZeroDate: headline.dayZeroDate,
     daysUntilDayZero: headline.daysUntilDayZero,
@@ -242,6 +265,7 @@ export function computeInsights(
     billsDueSoon,
     weekdayRhythm,
     billsByDayOfMonth,
+    wants,
     smoothing: {
       dailySalary: smoothingPlan.dailySalary,
       buffer: Math.round(buffer),

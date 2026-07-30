@@ -9,6 +9,7 @@ import { MonthCalendarSection } from "@/components/day-zero/month-calendar-secti
 import { ReplaySection } from "@/components/day-zero/replay-section";
 import { SafeToSpendHero } from "@/components/day-zero/safe-to-spend-hero";
 import { SmoothingStatus } from "@/components/day-zero/smoothing-status";
+import { WantsInShifts } from "@/components/day-zero/wants-in-shifts";
 import { WeekdayCollision } from "@/components/day-zero/weekday-collision";
 import { WorthIt } from "@/components/day-zero/worth-it";
 import { AppStateProvider, useInsights } from "@/hooks/use-day-zero";
@@ -36,6 +37,7 @@ function DayZeroBody() {
         <p className="text-sm text-mute">Today is {weekdayAndOrdinal(data.today)}</p>
         <SafeToSpendHero />
         <MoneyOnTheWay />
+        <WantsInShifts />
         <SmoothingStatus />
         <MonthCalendarSection />
         <WeekdayCollision />

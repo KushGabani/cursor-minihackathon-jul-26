@@ -41,6 +41,23 @@ export function shifts(count: number): string {
   return `${count} ${count === 1 ? "shift" : "shifts"}`;
 }
 
+/**
+ * Fractional shift cost for wants and free cash — never a percentage.
+ * Buckets small amounts into countable phrases a worker can feel.
+ */
+export function ofAShift(count: number): string {
+  if (count <= 0) return "nothing";
+  if (count < 0.15) return "less than a fifth of a shift";
+  if (count < 0.3) return "about a quarter of a shift";
+  if (count < 0.4) return "about a third of a shift";
+  if (count < 0.6) return "about half a shift";
+  if (count < 0.85) return "about three-quarters of a shift";
+  if (count < 1.15) return "about 1 shift";
+  const tenths = Math.round(count * 10) / 10;
+  if (Number.isInteger(tenths)) return shifts(tenths);
+  return `about ${tenths} shifts`;
+}
+
 /** `3 days` / `1 day`. */
 export function days(count: number): string {
   return `${count} ${count === 1 ? "day" : "days"}`;
